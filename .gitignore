@@ -1,0 +1,21 @@
+# Environment
+.env
+.venv/
+venv/
+
+# Uploads & cookies (private)
+uploads/
+cookies/
+logs/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# OS
+.DS_Store
+Thumbs.db

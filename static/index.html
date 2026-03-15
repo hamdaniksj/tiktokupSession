@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Uploader</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #010101;
+      --surface:  #111;
+      --surface2: #1a1a1a;
+      --border:   #2a2a2a;
+      --text:     #f0f0f0;
+      --muted:    #888;
+      --pink:     #fe2c55;
+      --cyan:     #25f4ee;
+      --green:    #2dca73;
+      --yellow:   #f8b84e;
+      --red:      #ff4d4f;
+      --r:        14px;
+    }
+
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+    .wrap { max-width: 720px; margin: 0 auto; padding: 32px 16px 80px; }
+
+    /* Header */
+    header { text-align: center; padding: 36px 0 28px; }
+    .logo {
+      font-size: 2.4rem; font-weight: 900; letter-spacing: -1px;
+      background: linear-gradient(135deg, var(--pink), var(--cyan));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .tagline { color: var(--muted); font-size: .88rem; margin-top: 6px; }
+
+    /* Session bar */
+    .session-bar {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 16px; margin-bottom: 20px; font-size: .83rem;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    .dot.ok { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .dot.err { background: var(--red); }
+    .session-bar .sid { color: var(--muted); font-family: monospace; flex: 1; }
+    .btn-sm {
+      padding: 5px 14px; border: 1px solid var(--border); border-radius: 8px;
+      background: transparent; color: var(--cyan); font-size: .78rem; cursor: pointer; transition: .2s;
+    }
+    .btn-sm:hover { background: rgba(37,244,238,.08); border-color: var(--cyan); }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 4px; margin-bottom: 20px; }
+    .tab { flex: 1; padding: 9px; border: none; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; font-size: .85rem; font-weight: 600; transition: .2s; }
+    .tab.active { background: var(--surface2); color: var(--text); }
+
+    /* Card */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 24px; }
+    .card + .card { margin-top: 16px; }
+    .card-title { font-size: .95rem; font-weight: 700; margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+
+    /* Form */
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    label { font-size: .75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+
+    textarea, select {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      color: var(--text); font-family: inherit; font-size: .9rem; padding: 10px 14px;
+      outline: none; transition: border-color .2s;
+    }
+    textarea { resize: vertical; min-height: 76px; }
+    textarea:focus, select:focus { border-color: var(--cyan); }
+
+    /* Dropzone */
+    .dz {
+      border: 2px dashed var(--border); border-radius: 12px; padding: 36px 20px;
+      text-align: center; cursor: pointer; transition: .2s; position: relative;
+    }
+    .dz input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+    .dz:hover, .dz.drag { border-color: var(--cyan); background: rgba(37,244,238,.04); }
+    .dz.has { border-color: var(--green); background: rgba(45,202,115,.04); }
+    .dz-icon { font-size: 2.2rem; }
+    .dz-label { font-size: .9rem; color: var(--muted); margin-top: 8px; }
+    .dz-hint  { font-size: .76rem; color: #555; margin-top: 4px; }
+    .btn-choose {
+      margin-top: 14px; padding: 9px 24px;
+      border: 1.5px solid var(--cyan); border-radius: 8px;
+      background: rgba(37,244,238,.08); color: var(--cyan);
+      font-size: .85rem; font-weight: 700; cursor: pointer;
+      transition: .2s; display: inline-block;
+    }
+    .btn-choose:hover { background: rgba(37,244,238,.18); }
+
+    /* Privacy pills */
+    .privacy-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .privacy-pill {
+      padding: 7px 16px; border-radius: 20px; border: 1px solid var(--border);
+      background: transparent; color: var(--muted); font-size: .82rem; font-weight: 600;
+      cursor: pointer; transition: .2s;
+    }
+    .privacy-pill.active { border-color: var(--cyan); color: var(--cyan); background: rgba(37,244,238,.08); }
+
+    /* Submit button */
+    .btn-submit {
+      width: 100%; padding: 13px; border: none; border-radius: 10px;
+      background: linear-gradient(135deg, var(--pink), #c62a47);
+      color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: opacity .2s, transform .1s; margin-top: 20px;
+    }
+    .btn-submit:active { transform: scale(.98); }
+    .btn-submit:disabled { opacity: .5; cursor: not-allowed; }
+    .spin { width: 18px; height: 18px; border: 3px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Status */
+    .status { display: none; border-radius: 10px; padding: 14px 16px; margin-top: 14px; border-left: 4px solid var(--border); background: var(--surface2); font-size: .86rem; line-height: 1.6; }
+    .status.show { display: block; }
+    .status.ok   { border-color: var(--green); }
+    .status.warn { border-color: var(--yellow); }
+    .status.err  { border-color: var(--red); }
+    .s-title { font-weight: 700; margin-bottom: 4px; }
+    .s-body  { color: var(--muted); white-space: pre-wrap; word-break: break-all; }
+    .s-link  { color: var(--cyan); text-decoration: none; }
+    .s-link:hover { text-decoration: underline; }
+
+    /* Progress bar */
+    .progress-wrap { display: none; margin-top: 14px; }
+    .progress-wrap.show { display: block; }
+    .progress-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--pink), var(--cyan)); border-radius: 2px; transition: width .5s; }
+    .progress-label { font-size: .78rem; color: var(--muted); margin-top: 6px; }
+
+    /* Jobs */
+    .job-list { display: flex; flex-direction: column; gap: 10px; }
+    .job-item {
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 16px; display: grid; grid-template-columns: 10px 1fr auto; gap: 12px; align-items: center;
+    }
+    .jdot { width: 10px; height: 10px; border-radius: 50%; }
+    .jdot-pending    { background: var(--yellow); }
+    .jdot-processing { background: var(--cyan); animation: pulse 1s infinite; }
+    .jdot-success    { background: var(--green); }
+    .jdot-failed     { background: var(--red); }
+    @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.4} }
+    .j-meta { font-size: .78rem; color: var(--muted); margin-top: 2px; }
+    .j-link { font-size: .78rem; color: var(--cyan); cursor: pointer; }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 11px 18px; font-size: .86rem; z-index: 999;
+      transform: translateY(60px); opacity: 0; transition: .3s; pointer-events: none;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+
+    code { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: .82rem; }
+    .divider { height: 1px; background: var(--border); margin: 16px 0; }
+    .panel { display: none; } .panel.active { display: block; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">🎵 TikTok Uploader</div>
+    <div class="tagline">Upload video ke TikTok — otomatis via sessionid Chrome</div>
+  </header>
+
+  <!-- Session Bar -->
+  <div class="session-bar" id="session-bar">
+    <span class="dot" id="sess-dot"></span>
+    <span class="sid" id="sess-label">Memuat session...</span>
+    <button class="btn-sm" onclick="refreshSession()">🔄 Refresh</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('upload', this)">⬆️ Upload</button>
+    <button class="tab" onclick="switchTab('jobs', this)">📋 Jobs</button>
+  </div>
+
+  <!-- Upload Panel -->
+  <div class="panel active" id="panel-upload">
+    <div class="card">
+      <div class="card-title">🎬 Upload Video ke TikTok</div>
+
+      <form id="upload-form" onsubmit="submitUpload(event)">
+
+        <!-- Video file -->
+        <div class="field">
+          <label>Video File *</label>
+          <input type="file" id="video-input" name="video" accept="video/mp4,video/mov,video/avi,video/webm,video/*" required
+                 onchange="onFileChange(this)" style="display:none">
+          <div class="dz" id="dropzone" onclick="document.getElementById('video-input').click()">
+            <div class="dz-icon" id="dz-icon">🎬</div>
+            <div class="dz-label" id="dz-label">Drag & drop video di sini</div>
+            <div class="dz-hint" id="dz-hint">MP4, MOV, AVI — Maks 500 MB</div>
+            <button type="button" class="btn-choose" id="btn-choose"
+                    onclick="event.stopPropagation(); document.getElementById('video-input').click()">
+              📁 Pilih File Video
+            </button>
+          </div>
+          <div id="file-info" style="display:none; margin-top:8px; padding:10px 14px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; font-size:.85rem;">
+            <span id="file-name" style="color:var(--text); font-weight:600;"></span>
+            <span id="file-size" style="color:var(--muted); margin-left:8px;"></span>
+            <button type="button" onclick="clearFile()" style="float:right; background:none; border:none; color:var(--red); cursor:pointer; font-size:.8rem;">✕ Hapus</button>
+          </div>
+        </div>
+
+        <!-- Caption -->
+        <div class="field">
+          <label>Caption *</label>
+          <textarea name="title" id="caption" placeholder="Tulis caption video kamu..." required maxlength="2200"></textarea>
+        </div>
+
+        <!-- Privacy -->
+        <div class="field">
+          <label>Privacy</label>
+          <div class="privacy-group">
+            <button type="button" class="privacy-pill active" data-val="SELF_ONLY"     onclick="setPrivacy(this)">🔒 Draft / Private</button>
+            <button type="button" class="privacy-pill"        data-val="PUBLIC_TO_EVERYONE" onclick="setPrivacy(this)">🌍 Public</button>
+            <button type="button" class="privacy-pill"        data-val="FOLLOWER_OF_CREATOR" onclick="setPrivacy(this)">👥 Followers</button>
+          </div>
+          <input type="hidden" name="privacy" id="privacy-val" value="SELF_ONLY">
+        </div>
+
+        <button type="submit" class="btn-submit" id="submit-btn">
+          <span id="btn-text">🚀 Upload ke TikTok</span>
+        </button>
+      </form>
+
+      <!-- Progress -->
+      <div class="progress-wrap" id="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+        <div class="progress-label" id="progress-label">Memulai...</div>
+      </div>
+
+      <!-- Status -->
+      <div class="status" id="upload-status"></div>
+    </div>
+  </div>
+
+  <!-- Jobs Panel -->
+  <div class="panel" id="panel-jobs">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div class="card-title" style="margin:0">📋 Upload Jobs</div>
+        <button class="btn-sm" onclick="loadJobs()">🔄 Refresh</button>
+      </div>
+      <div class="job-list" id="job-list">
+        <div style="text-align:center;color:var(--muted);padding:24px">Belum ada job.</div>
+      </div>
+    </div>
+
+    <div class="card" id="job-detail-card" style="display:none;margin-top:16px">
+      <div class="card-title">🔍 Detail Job</div>
+      <pre id="job-detail" style="font-size:.8rem;color:var(--muted);white-space:pre-wrap;word-break:break-all"></pre>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = '';   // sama origin
+let currentJobId = null;
+let pollTimer    = null;
+
+// ── Session ───────────────────────────────────────────────────────────────────
+async function loadSession() {
+  try {
+    const r = await fetch(API + '/api/session/info');
+    const d = await r.json();
+    const dot   = document.getElementById('sess-dot');
+    const label = document.getElementById('sess-label');
+    if (d.sessionid_chrome) {
+      dot.className   = 'dot ok';
+      label.textContent = `@session aktif: ${d.sessionid_chrome}  |  ${d.chrome_cookies_count} cookies Chrome`;
+    } else {
+      dot.className   = 'dot err';
+      label.textContent = 'Tidak ada session — buka Chrome & login TikTok, lalu Refresh';
+    }
+  } catch(e) {
+    document.getElementById('sess-label').textContent = 'Gagal cek session';
+  }
+}
+
+async function refreshSession() {
+  const label = document.getElementById('sess-label');
+  label.textContent = 'Memperbarui sessionid dari Chrome...';
+  try {
+    const r = await fetch(API + '/api/session/refresh', { method: 'POST' });
+    const d = await r.json();
+    toast(d.status === 'ok' ? '✅ Session diperbarui!' : '❌ Gagal refresh');
+    loadSession();
+  } catch(e) {
+    toast('❌ ' + e.message);
+  }
+}
+
+// ── Dropzone ──────────────────────────────────────────────────────────────────
+function onFileChange(input) {
+  const f = input.files[0];
+  if (!f) return;
+  const dz = document.getElementById('dropzone');
+  dz.classList.add('has');
+  document.getElementById('dz-icon').textContent    = '✅';
+  document.getElementById('dz-label').textContent   = 'Video dipilih';
+  document.getElementById('btn-choose').textContent = '📁 Ganti File';
+  document.getElementById('file-info').style.display = 'block';
+  document.getElementById('file-name').textContent  = f.name;
+  document.getElementById('file-size').textContent  = '(' + (f.size/1024/1024).toFixed(1) + ' MB)';
+}
+
+function clearFile() {
+  const inp = document.getElementById('video-input');
+  inp.value = '';
+  const dz = document.getElementById('dropzone');
+  dz.classList.remove('has');
+  document.getElementById('dz-icon').textContent    = '🎬';
+  document.getElementById('dz-label').textContent   = 'Drag & drop video di sini';
+  document.getElementById('btn-choose').textContent = '📁 Pilih File Video';
+  document.getElementById('file-info').style.display = 'none';
+}
+
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag');
+  const f = e.dataTransfer?.files[0];
+  if (f && f.type.startsWith('video/')) {
+    const inp = document.getElementById('video-input');
+    const dt  = new DataTransfer(); dt.items.add(f); inp.files = dt.files;
+    onFileChange(inp);
+  }
+});
+
+// ── Privacy pills ─────────────────────────────────────────────────────────────
+function setPrivacy(el) {
+  document.querySelectorAll('.privacy-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('privacy-val').value = el.dataset.val;
+}
+
+// ── Upload ────────────────────────────────────────────────────────────────────
+const steps = [
+  [10,  'Mengupload file ke server...'],
+  [25,  'Membuka TikTok Studio...'],
+  [40,  'Login via sessionid...'],
+  [60,  'Mengupload video ke TikTok...'],
+  [75,  'Menunggu video diproses...'],
+  [88,  'Mengisi caption & privacy...'],
+  [95,  'Klik tombol Post...'],
+  [100, 'Selesai!'],
+];
+let stepIdx = 0, stepTimer = null;
+
+function startProgress() {
+  const wrap = document.getElementById('progress-wrap');
+  wrap.classList.add('show');
+  stepIdx = 0;
+  runStep();
+}
+
+function runStep() {
+  if (stepIdx >= steps.length) return;
+  const [pct, label] = steps[stepIdx++];
+  document.getElementById('progress-fill').style.width  = pct + '%';
+  document.getElementById('progress-label').textContent = label;
+  stepTimer = setTimeout(runStep, 3500);
+}
+
+function stopProgress(success, msg) {
+  clearTimeout(stepTimer);
+  document.getElementById('progress-fill').style.width  = success ? '100%' : '0%';
+  document.getElementById('progress-label').textContent = msg;
+}
+
+async function submitUpload(e) {
+  e.preventDefault();
+  const form = e.target;
+  const btn  = document.getElementById('submit-btn');
+  const st   = document.getElementById('upload-status');
+
+  // Refresh session dulu otomatis
+  try { await fetch(API + '/api/session/refresh', { method: 'POST' }); } catch(_) {}
+
+  btn.disabled = true;
+  document.getElementById('btn-text').innerHTML = '<div class="spin"></div> Memproses...';
+  setStatus(st, 'warn', '⏳ Mengirim video...');
+  startProgress();
+
+  const fd = new FormData(form);
+  // sessionid tidak perlu diisi di form — backend ambil dari Chrome otomatis
+
+  try {
+    const res = await fetch(API + '/api/upload/playwright', { method: 'POST', body: fd });
+    const d   = await res.json();
+
+    if (!res.ok) {
+      setStatus(st, 'err', '❌ Error', d.detail || JSON.stringify(d));
+      stopProgress(false, 'Gagal');
+      return;
+    }
+
+    currentJobId = d.job_id;
+    setStatus(st, 'warn', `⏳ Job dibuat — memantau status...`, `Job ID: ${d.job_id}`);
+    toast('Job dimulai 🚀');
+    pollJob(d.job_id, st);
+
+  } catch(err) {
+    setStatus(st, 'err', '❌ Request gagal', err.message);
+    stopProgress(false, 'Gagal');
+  } finally {
+    btn.disabled = false;
+    document.getElementById('btn-text').innerHTML = '🚀 Upload ke TikTok';
+  }
+}
+
+async function pollJob(jobId, statusEl) {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    try {
+      const r = await fetch(API + '/api/jobs/' + jobId);
+      const j = await r.json();
+
+      const icons = { pending:'🕐', processing:'⏳', success:'✅', failed:'❌' };
+      const cls   = { pending:'warn', processing:'warn', success:'ok', failed:'err' };
+      const icon  = icons[j.status] || '🔄';
+
+      let body = j.message;
+      if (j.tiktok_username) body += `\n👤 Akun: @${j.tiktok_username}`;
+      if (j.tiktok_post_id)  body += `\n🆔 Post ID: ${j.tiktok_post_id}`;
+      if (j.error && j.status === 'failed') body += `\n⚠️ Error: ${j.error.slice(0,200)}`;
+
+      setStatus(statusEl, cls[j.status], `${icon} ${j.status.toUpperCase()} — ${j.method}`, body);
+
+      if (j.status === 'success') {
+        stopProgress(true, '✅ Upload berhasil!');
+        toast('✅ Video berhasil diposting!');
+        clearInterval(pollTimer);
+        loadSession();
+      }
+      if (j.status === 'failed') {
+        stopProgress(false, '❌ Gagal');
+        clearInterval(pollTimer);
+      }
+    } catch(_) {}
+  }, 3000);
+}
+
+// ── Jobs tab ──────────────────────────────────────────────────────────────────
+async function loadJobs() {
+  const list = document.getElementById('job-list');
+  list.innerHTML = '<div style="color:var(--muted);text-align:center;padding:20px">Memuat...</div>';
+  try {
+    const r = await fetch(API + '/api/jobs?limit=30');
+    const d = await r.json();
+    if (!d.jobs.length) {
+      list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:24px">Belum ada job.</div>';
+      return;
+    }
+    list.innerHTML = d.jobs.map(j => `
+      <div class="job-item">
+        <span class="jdot jdot-${j.status}"></span>
+        <div>
+          <div style="font-size:.86rem;font-weight:600">${j.method}</div>
+          <div class="j-meta">${j.status.toUpperCase()} · ${relTime(j.created_at)}
+            ${j.tiktok_username ? ' · @' + j.tiktok_username : ''}
+            · ${(j.message||'').slice(0,60)}${(j.message||'').length>60?'…':''}
+          </div>
+        </div>
+        <span class="j-link" onclick="showJobDetail('${j.job_id}')">Detail →</span>
+      </div>
+    `).join('');
+  } catch(e) {
+    list.innerHTML = `<div style="color:var(--red);padding:20px">Gagal: ${e.message}</div>`;
+  }
+}
+
+async function showJobDetail(id) {
+  const card = document.getElementById('job-detail-card');
+  const pre  = document.getElementById('job-detail');
+  card.style.display = 'block';
+  pre.textContent = 'Memuat...';
+  const r = await fetch(API + '/api/jobs/' + id);
+  const j = await r.json();
+  pre.textContent = JSON.stringify(j, null, 2);
+  card.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function switchTab(name, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  el.classList.add('active');
+  if (name === 'jobs') loadJobs();
+}
+
+function setStatus(el, type, title, body = '') {
+  el.className = `status show ${type}`;
+  el.innerHTML = `<div class="s-title">${title}</div>${body ? `<div class="s-body">${body}</div>` : ''}`;
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function relTime(iso) {
+  const d = Date.now() - new Date(iso).getTime();
+  if (d < 60000)   return 'baru saja';
+  if (d < 3600000) return Math.floor(d/60000) + ' menit lalu';
+  return Math.floor(d/3600000) + ' jam lalu';
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+loadSession();
+</script>
+</body>
+</html>
